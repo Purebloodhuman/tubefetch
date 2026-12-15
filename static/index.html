@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TubeFetch MK-I — Local YouTube Media Extractor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <main class="hw-chassis" aria-label="TubeFetch Media Extractor">
+
+      <!-- Hardware Faceplate Header -->
+      <header class="faceplate-header">
+        <div class="brand-cluster">
+          <div class="brand-badge" aria-hidden="true">TF</div>
+          <div>
+            <div class="brand-title-row">
+              <h1>TUBEFETCH</h1>
+              <span class="model-tag">MK-I</span>
+            </div>
+            <p class="brand-sub">LOCAL MEDIA EXTRACTOR // 127.0.0.1</p>
+          </div>
+        </div>
+
+        <div class="status-cluster" aria-label="Engine diagnostics">
+          <span class="led-pill" id="health-ytdlp" title="yt-dlp engine status">
+            <span class="led-dot led-idle" aria-hidden="true"></span>
+            <span class="led-label">YT-DLP ...</span>
+          </span>
+          <span class="led-pill" id="health-ffmpeg" title="FFmpeg muxing and audio conversion engine">
+            <span class="led-dot led-idle" aria-hidden="true"></span>
+            <span class="led-label">FFMPEG ...</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Top-level Accessible Error Banner -->
+      <div id="global-alert" class="alert-banner hidden" role="alert" tabindex="-1">
+        <div class="alert-content">
+          <svg class="icon-sm alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span id="global-alert-text"></span>
+        </div>
+        <button type="button" id="btn-dismiss-alert" class="icon-btn" aria-label="Dismiss error message">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- URL Input Form -->
+      <form id="inspect-form" class="url-section" novalidate>
+        <label for="url-input" class="sr-only">YouTube video URL</label>
+        <div class="url-row">
+          <div class="hw-recess url-input-bay" id="url-bay">
+            <span class="url-icon" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            </span>
+            <input
+              id="url-input"
+              name="url"
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Paste YouTube link (youtube.com/watch?v=... or youtu.be/...)"
+              aria-describedby="url-error"
+            />
+            <button type="button" id="btn-clear" class="icon-btn hidden" aria-label="Clear URL" title="Clear">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+            <button type="button" id="btn-paste" class="icon-btn" aria-label="Paste URL from clipboard" title="Paste">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="8" y="2" width="8" height="4" rx="1" />
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+              </svg>
+            </button>
+          </div>
+          <button type="submit" id="btn-inspect" class="hw-btn inspect-btn">
+            <span id="btn-inspect-label">INSPECT URL</span>
+          </button>
+        </div>
+        <p id="url-error" class="inline-error hidden" role="alert"></p>
+      </form>
+
+      <!-- Idle Empty Bay -->
+      <section id="idle-bay" class="hw-recess idle-bay" aria-label="Getting started">
+        <div class="idle-header">
+          <span class="telemetry-accent">STANDBY // AWAITING SIGNAL</span>
+          <span class="telemetry-muted">AUTO-CLEANUP ENABLED</span>
+        </div>
+        <p class="idle-copy">
+          Paste any YouTube video or Shorts URL above to inspect available resolutions, audio streams, and subtitle tracks. Files save directly through your browser and temporary server files are erased immediately after transfer.
+        </p>
+        <div class="spec-grid">
+          <div class="spec-chip">
+            <span class="spec-title">VIDEO MUX</span>
+            <span class="spec-desc">Up to 4K · MP4 / WebM</span>
+          </div>
+          <div class="spec-chip">
+            <span class="spec-title">AUDIO RIP</span>
+            <span class="spec-desc">MP3 / M4A · up to 320 kbps</span>
+          </div>
+          <div class="spec-chip">
+            <span class="spec-title">SUBTITLES</span>
+            <span class="spec-desc">Official &amp; Auto · SRT / VTT</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Skeleton Loading State -->
+      <section id="skeleton-bay" class="hw-recess preview-grid hidden" aria-busy="true" aria-label="Loading video metadata">
+        <div class="skel-thumb"></div>
+        <div class="skel-meta">
+          <div class="skel-line skel-short"></div>
+          <div class="skel-line skel-long"></div>
+          <div class="skel-line skel-mid"></div>
+          <div class="skel-line skel-short"></div>
+        </div>
+      </section>
+
+      <!-- Loaded Video Deck -->
+      <section id="media-deck" class="media-deck hidden" aria-label="Video details and download options">
+        <!-- OLED Video Preview Bay -->
+        <div class="hw-recess preview-grid">
+          <div class="thumb-wrap">
+            <img id="video-thumb" alt="Video thumbnail" />
+            <span id="video-duration" class="duration-badge tabular">0:00</span>
+          </div>
+          <div class="video-meta">
+            <div class="signal-row">
+              <span id="signal-badge" class="telemetry-accent">SIGNAL LOCKED // READY</span>
+              <a id="video-ext-link" class="ext-link" href="#" target="_blank" rel="noopener noreferrer">
+                OPEN SOURCE
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  <polyline points="15 3 21 3 21 9" />
+                  <line x1="10" y1="14" x2="21" y2="3" />
+                </svg>
+              </a>
+            </div>
+            <h2 id="video-title" class="video-title"></h2>
+            <div id="video-stats" class="video-stats tabular"></div>
+          </div>
+        </div>
+
+        <!-- Mode Selector Switch Bank -->
+        <div class="mode-section">
+          <div class="switch-bank" role="tablist" aria-label="Download mode">
+            <button type="button" role="tab" id="tab-video" aria-selected="true" aria-controls="panel-options" data-mode="video" class="hw-btn switch-tab is-active">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="5" width="15" height="14" rx="2" />
+                <path d="m17 10 5-3v10l-5-3Z" />
+              </svg>
+              <span>VIDEO</span>
+            </button>
+            <button type="button" role="tab" id="tab-audio" aria-selected="false" aria-controls="panel-options" data-mode="audio" class="hw-btn switch-tab">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+              </svg>
+              <span>AUDIO</span>
+            </button>
+            <button type="button" role="tab" id="tab-subtitle" aria-selected="false" aria-controls="panel-options" data-mode="subtitle" class="hw-btn switch-tab">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path d="M7 13h4M15 13h2M7 17h2M13 17h4" />
+              </svg>
+              <span>SUBS</span>
+            </button>
+          </div>
+
+          <!-- Dynamic Options Bay -->
+          <div id="panel-options" class="hw-recess options-bay" role="tabpanel" aria-labelledby="tab-video"></div>
+        </div>
+
+        <!-- Live Segmented LED Progress Tray -->
+        <div id="progress-bay" class="hw-recess progress-bay hidden" role="status" aria-live="polite">
+          <div class="progress-head">
+            <div class="progress-stage-wrap">
+              <span id="progress-led" class="led-dot" aria-hidden="true"></span>
+              <span id="progress-stage" class="progress-stage">PREPARING...</span>
+            </div>
+            <span id="progress-pct" class="progress-pct tabular">0%</span>
+          </div>
+          <div id="led-meter" class="led-meter" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Download progress"></div>
+          <div class="progress-foot tabular">
+            <span id="progress-file" class="progress-file">Waiting for stream...</span>
+            <div class="progress-metrics">
+              <span id="progress-speed">SPD —</span>
+              <span id="progress-eta">ETA —</span>
+              <button type="button" id="btn-abort" class="abort-btn">ABORT</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Action Footer -->
+        <div class="action-footer">
+          <div class="output-summary tabular">
+            <span class="telemetry-muted">EST. OUTPUT:</span>
+            <strong id="est-size">—</strong>
+          </div>
+          <button type="button" id="btn-download" class="hw-cta">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+            <span id="btn-download-label">CAPTURE TO BROWSER</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Subtle Hardware Footer -->
+      <footer class="faceplate-footer">
+        <span>LOCALHOST ONLY · TEMP FILES PURGED AFTER TRANSFER</span>
+        <span>TIP: <code>pip install -U yt-dlp</code> IF YOUTUBE CHANGES</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
